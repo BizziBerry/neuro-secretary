@@ -1,0 +1,13 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+db.sqlite3
+media/
+output/
+models/
+samples/*
+!samples/README.md
+*.log
+.DS_Store
