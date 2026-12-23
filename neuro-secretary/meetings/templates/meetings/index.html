@@ -1,0 +1,127 @@
+{% extends "meetings/base.html" %}
+
+{% block head %}
+<style>
+  .drop { display: block; border: 2px dashed #d8d3cc; border-radius: var(--radius); padding: 34px 20px;
+          text-align: center; cursor: pointer; transition: .15s; margin-bottom: 16px; background: #fcfbfa; }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop input { display: none; }
+  .drop .big { font-size: 16px; font-weight: 580; }
+  .drop .file { margin-top: 8px; color: var(--accent); font-weight: 560; }
+  .actions { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
+  #upbar { flex: 1; display: none; }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .list li:first-child { border-top: 0; }
+  .list .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .list .meta { color: var(--muted); font-size: 13px; white-space: nowrap; }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1>Новая встреча</h1>
+<p class="muted" style="margin:0 0 20px">Загрузите запись — получите транскрипт с таймкодами, аналитику и протокол в Word.</p>
+
+<form class="card" id="upload" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <div id="errors"></div>
+  {% if form.errors %}<div class="alert err">{% for f in form %}{{ f.errors|join:" " }}{% endfor %}</div>{% endif %}
+
+  <label class="drop" id="drop">
+    {{ form.file }}
+    <div class="big">Перетащите файл сюда или нажмите для выбора</div>
+    <div class="muted">mp4, mov, mkv, webm, mp3, wav, m4a, ogg…</div>
+    <div class="file" id="fname"></div>
+  </label>
+
+  <div style="margin-bottom:14px">
+    <label class="f" for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>
+    {{ form.title }}
+  </div>
+  <div style="margin-bottom:14px">
+    <label class="f" for="{{ form.glossary.id_for_label }}">{{ form.glossary.label }}</label>
+    {{ form.glossary }}
+  </div>
+  <div class="grid2" style="margin-bottom:14px">
+    <div><label class="f" for="{{ form.language.id_for_label }}">{{ form.language.label }}</label>{{ form.language }}</div>
+    <div><label class="f" for="{{ form.protocol_language.id_for_label }}">{{ form.protocol_language.label }}</label>{{ form.protocol_language }}</div>
+  </div>
+  <div class="grid2">
+    <div><label class="f" for="{{ form.quality.id_for_label }}">{{ form.quality.label }}</label>{{ form.quality }}</div>
+    <div><label class="f" for="{{ form.template.id_for_label }}">{{ form.template.label }}</label>{{ form.template }}</div>
+  </div>
+
+  <div class="actions">
+    <button class="btn primary" id="go" type="submit">Обработать</button>
+    <div id="upbar"><div class="bar"><div id="upfill"></div></div>
+      <div class="muted" style="font-size:13px;margin-top:4px" id="uptext">Загрузка…</div></div>
+  </div>
+</form>
+
+<div class="card">
+  <h2>Последние встречи</h2>
+  {% if meetings %}
+  <ul class="list">
+    {% for m in meetings %}
+    <li>
+      <span class="badge {{ m.status }}">{{ m.get_status_display }}{% if m.is_active %} · {{ m.progress }}%{% endif %}</span>
+      <a class="name" href="{{ m.get_absolute_url }}">{{ m.display_title }}</a>
+      <span class="meta">{{ m.created_at|date:"d.m H:i" }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted" style="margin:0">Пока пусто — загрузите первую запись.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const form = document.getElementById('upload');
+  const drop = document.getElementById('drop');
+  const input = drop.querySelector('input[type=file]');
+  const fname = document.getElementById('fname');
+  const go = document.getElementById('go');
+
+  function showName() {
+    const f = input.files[0];
+    fname.textContent = f ? `${f.name} · ${(f.size / 1048576).toFixed(1)} МБ` : '';
+  }
+  input.addEventListener('change', showName);
+  ['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', ev => { if (ev.dataTransfer.files.length) { input.files = ev.dataTransfer.files; showName(); } });
+
+  // Загрузка через XHR — чтобы показать прогресс отправки большого видео
+  form.addEventListener('submit', ev => {
+    ev.preventDefault();
+    if (!input.files.length) { fname.textContent = 'Сначала выберите файл'; return; }
+    go.disabled = true;
+    document.getElementById('upbar').style.display = 'block';
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', form.action || location.href);
+    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+    xhr.upload.onprogress = e => {
+      if (!e.lengthComputable) return;
+      const p = Math.round(e.loaded / e.total * 100);
+      document.getElementById('upfill').style.width = p + '%';
+      document.getElementById('uptext').textContent = p < 100 ? `Загрузка файла… ${p}%` : 'Файл загружен, ставим в очередь…';
+    };
+    xhr.onload = () => {
+      let data = {};
+      try { data = JSON.parse(xhr.responseText); } catch (e) {}
+      if (xhr.status === 200 && data.redirect) { location.href = data.redirect; return; }
+      go.disabled = false;
+      document.getElementById('upbar').style.display = 'none';
+      const msgs = Object.values(data.errors || {}).flat().map(e => e.message).join(' ') || 'Ошибка загрузки';
+      document.getElementById('errors').innerHTML = '<div class="alert err"></div>';
+      document.querySelector('#errors .alert').textContent = msgs;
+    };
+    xhr.onerror = () => { go.disabled = false; document.getElementById('uptext').textContent = 'Сеть недоступна'; };
+    xhr.send(new FormData(form));
+  });
+})();
+</script>
+{% endblock %}

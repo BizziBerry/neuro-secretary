@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}NeuroSecretary{% endblock %}</title>
+<style>
+  :root {
+    --bg: #f6f5f3; --card: #fff; --text: #1d1d1f; --muted: #6e6e73; --line: #e7e5e1;
+    --accent: #c4685d; --accent-soft: #f7e6e3; --ok: #2f7d4f; --ok-soft: #e3f2e8;
+    --warn: #9a6a00; --warn-soft: #fbf0d4; --err: #b3261e; --err-soft: #fbe4e2;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  header { border-bottom: 1px solid var(--line); background: var(--card); }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 20px; }
+  header .wrap { display: flex; align-items: center; gap: 10px; height: 60px; }
+  .logo { font-weight: 650; font-size: 17px; color: var(--text); display: flex; align-items: center; gap: 9px; }
+  .logo i { width: 12px; height: 12px; border-radius: 50%; background: var(--accent);
+            box-shadow: 0 0 0 4px var(--accent-soft); }
+  header .sub { color: var(--muted); font-size: 13px; margin-left: auto; }
+  main { padding: 28px 0 60px; }
+  h1 { font-size: 24px; margin: 0 0 6px; font-weight: 650; }
+  h2 { font-size: 17px; margin: 0 0 14px; font-weight: 620; }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+          padding: 22px; margin-bottom: 18px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line);
+         background: var(--card); color: var(--text); padding: 9px 16px; border-radius: 10px;
+         font: inherit; cursor: pointer; text-decoration: none; }
+  .btn:hover { border-color: #cfcac3; text-decoration: none; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 560; }
+  .btn.primary:hover { filter: brightness(.95); }
+  .btn.primary:disabled { opacity: .55; cursor: default; }
+  .btn.danger { color: var(--err); }
+  .badge { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 99px; font-weight: 560; }
+  .badge.done { background: var(--ok-soft); color: var(--ok); }
+  .badge.processing, .badge.queued { background: var(--warn-soft); color: var(--warn); }
+  .badge.error { background: var(--err-soft); color: var(--err); }
+  label.f { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+  input[type=text], select, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--line);
+         border-radius: 10px; font: inherit; background: #fff; color: var(--text); }
+  textarea { resize: vertical; font-family: inherit; }
+  input[type=text]:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+  .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .4s; }
+  .alert { padding: 11px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 14px; }
+  .alert.err { background: var(--err-soft); color: var(--err); }
+  .alert.warn { background: var(--warn-soft); color: var(--warn); }
+  .ts { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; margin-right: 8px; }
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="{% url 'meetings:index' %}"><i></i>NeuroSecretary</a>
+  <span class="sub">протоколы встреч из аудио и видео</span>
+</div></header>
+<main><div class="wrap">
+{% block content %}{% endblock %}
+</div></main>
+{% block scripts %}{% endblock %}
+</body>
+</html>
